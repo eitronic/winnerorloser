@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f4f6ef">
+  <meta name="description" content="A public daily scorecard for five habits: move, read, write, floss, and schedule the next day.">
+  <link rel="canonical" href="https://eitronic.github.io/winnerorloser/">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+  <title>winnerorloser</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="./">winner<span>or</span>loser</a>
+    <button class="quiet" id="edit" type="button" hidden>Owner mode</button>
+  </header>
+  <main>
+    <noscript>This scorecard needs JavaScript to display the calendar and daily results.</noscript>
+    <section class="today" aria-labelledby="verdict">
+      <p class="date" id="today-date"></p>
+      <h1 id="verdict">Today's scorecard</h1>
+      <p id="today-summary"></p>
+      <fieldset id="tasks" disabled>
+        <legend class="sr-only">Today's five habits</legend>
+      </fieldset>
+      <div class="save-row">
+        <button id="save" type="button" hidden>Save day</button>
+        <p id="message" role="status"></p>
+      </div>
+    </section>
+    <section class="history" aria-labelledby="history-title">
+      <div class="history-header">
+        <h2 id="history-title">Track record</h2>
+        <div class="switch" aria-label="Calendar view">
+          <button type="button" id="month-view" aria-pressed="true">Month</button>
+          <button type="button" id="year-view" aria-pressed="false">Year</button>
+        </div>
+      </div>
+      <div class="period">
+        <h3 id="period-title"></h3>
+        <div class="nav">
+          <button type="button" id="prev" aria-label="Previous month">‹</button>
+          <button type="button" id="next" aria-label="Next month">›</button>
+        </div>
+      </div>
+      <p id="record" aria-live="polite"></p>
+      <div id="calendar"></div>
+      <ul class="key" aria-label="Calendar key">
+        <li><span class="win"></span>Won</li>
+        <li><span class="loss"></span>Lost</li>
+        <li><span class="open"></span>In progress</li>
+      </ul>
+    </section>
+  </main>
+  <footer>Five checks win the day. Days close at midnight Eastern.</footer>
+  <dialog id="owner-dialog" aria-labelledby="owner-title">
+    <form id="owner-form">
+      <h2 id="owner-title">Owner mode</h2>
+      <p>Enter a <a id="token-link" target="_blank" rel="noopener noreferrer">GitHub token</a> scoped to the winnerorloser repository with Contents read and write access. It stays in memory until you leave this page or exit owner mode.</p>
+      <label for="token">GitHub token</label>
+      <input id="token" type="password" required autocomplete="off" spellcheck="false">
+      <p id="auth-message" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="quiet" id="cancel">Cancel</button>
+        <button type="submit" id="unlock">Unlock checklist</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
