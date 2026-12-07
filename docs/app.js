@@ -1,16 +1,12 @@
-import { dayKey, localDay, outcome, countWins } from './scores.js';
+import { localDay, savedHistory } from './scores.js';
 
 const tasks = ['Move', 'Read', 'Write', 'Floss', 'Schedule next day'];
 const endpoint = 'https://api.github.com/repos/eitronic/winnerorloser/contents/docs/scores.json';
 const $ = (id) => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' });
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const shortMonth = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-const labels = { win: 'Won', loss: 'Lost', open: 'In progress', blank: 'Outside tracking period' };
 const dialog = $('owner-dialog');
 let today = localDay();
-let selected = new Date(today + 'T00:00:00Z');
-let view = 'month';
 let scores;
 let token;
 let remoteSha;
@@ -36,89 +32,63 @@ function loadChecks() {
 }
 
 function renderToday() {
-  const completed = checks.filter((input) => input.checked).length;
+  $('today-date').dateTime = today;
   $('today-date').textContent = dateFormat.format(new Date(today + 'T00:00:00Z'));
-  $('verdict').textContent = completed === 5 ? 'Day won.' : 'Day in progress.';
-  $('today-summary').textContent = completed + ' of 5 habits complete';
   $('tasks').disabled = !token || saving;
   $('edit').disabled = saving;
-  $('save').hidden = !token;
-  $('save').disabled = saving || draft() === (scores.days[today] ?? 0);
-}
-
-function renderMonth(year, month, compact) {
-  const grid = document.createElement('div');
-  grid.className = 'month';
-  if (!compact) {
-    for (const name of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) {
-      const weekday = document.createElement('span');
-      weekday.className = 'weekday';
-      weekday.textContent = name;
-      grid.append(weekday);
-    }
-  }
-  const offset = new Date(Date.UTC(year, month, 1)).getUTCDay();
-  const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  for (let i = 0; i < offset; i++) grid.append(document.createElement('span'));
-  for (let date = 1; date <= length; date++) {
-    const key = dayKey(year, month, date);
-    const status = outcome(scores, key, today);
-    const cell = document.createElement('span');
-    const description = labels[status];
-    const sr = document.createElement('span');
-    sr.className = 'sr-only';
-    sr.textContent = ' ' + description;
-    cell.className = 'day ' + status;
-    cell.title = dateFormat.format(new Date(key + 'T00:00:00Z')) + ' · ' + description;
-    cell.append(String(date), sr);
-    if (key === today) cell.setAttribute('aria-current', 'date');
-    grid.append(cell);
-  }
-  return grid;
+  $('owner-actions').hidden = !token;
+  $('save').disabled = saving || draft() === scores.days[today];
 }
 
 function renderHistory() {
-  const year = selected.getUTCFullYear();
-  const month = selected.getUTCMonth();
-  const yearly = view === 'year';
-  const first = dayKey(year, yearly ? 0 : month, 1);
-  const end = dayKey(year, yearly ? 12 : month + 1, 1);
-  const record = countWins(scores, first, end, today);
-  const finished = record.wins + record.losses;
-  $('record').textContent = finished
-    ? record.wins + ' won · ' + record.losses + ' lost · ' + Math.round(100 * record.wins / finished) + '% wins'
-    : 'No results yet.';
-  $('period-title').textContent = yearly ? String(year) : monthFormat.format(selected);
-  $('calendar').className = yearly ? 'year' : '';
-  const calendars = document.createDocumentFragment();
-  if (yearly) {
-    for (let index = 0; index < 12; index++) {
-      const card = document.createElement('section');
-      const heading = document.createElement('h4');
-      card.className = 'year-month';
-      heading.textContent = shortMonth.format(new Date(Date.UTC(year, index, 1)));
-      card.append(heading, renderMonth(year, index, true));
-      calendars.append(card);
+  const history = $('history');
+  history.replaceChildren();
+  const saved = savedHistory(scores, today);
+  history.hidden = saved.length === 0;
+  let monthKey;
+  let month;
+  for (const [key, mask] of saved) {
+    const date = new Date(key + 'T00:00:00Z');
+    if (key.slice(0, 7) !== monthKey) {
+      monthKey = key.slice(0, 7);
+      month = document.createElement('details');
+      month.open = history.childElementCount === 0;
+      const title = document.createElement('summary');
+      title.textContent = monthFormat.format(date);
+      month.append(title);
+      history.append(month);
     }
-  } else {
-    calendars.append(renderMonth(year, month, false));
+    const day = document.createElement('details');
+    day.className = 'saved-day';
+    const summary = document.createElement('summary');
+    const time = document.createElement('time');
+    const status = document.createElement('span');
+    time.dateTime = key;
+    time.textContent = dateFormat.format(date);
+    status.textContent = mask === 31 ? 'Won' : 'Lost';
+    status.className = mask === 31 ? 'won' : 'lost';
+    summary.append(time, status);
+    const list = document.createElement('ul');
+    for (const [index, task] of tasks.entries()) {
+      const item = document.createElement('li');
+      const checked = Boolean(mask & (1 << index));
+      const symbol = document.createElement('span');
+      symbol.className = 'historical-check';
+      symbol.setAttribute('aria-hidden', 'true');
+      symbol.textContent = checked ? '✓' : '○';
+      const completion = document.createElement('span');
+      completion.className = 'sr-only';
+      completion.textContent = checked ? ' complete' : ' incomplete';
+      item.append(symbol, task, completion);
+      list.append(item);
+    }
+    day.append(summary, list);
+    month.append(day);
   }
-  $('calendar').replaceChildren(calendars);
-  $('month-view').setAttribute('aria-pressed', String(!yearly));
-  $('year-view').setAttribute('aria-pressed', String(yearly));
-  $('prev').setAttribute('aria-label', 'Previous ' + view);
-  $('next').setAttribute('aria-label', 'Next ' + view);
-  $('prev').disabled = first <= scores.start;
-  $('next').disabled = end > today;
 }
 
-function changePeriod(delta) {
-  selected = new Date(Date.UTC(
-    selected.getUTCFullYear() + (view === 'year' ? delta : 0),
-    selected.getUTCMonth() + (view === 'month' ? delta : 0),
-    1,
-  ));
-  renderHistory();
+function showOwnerDialog() {
+  if (scores && location.hash === '#owner' && !token && !dialog.open) dialog.showModal();
 }
 
 async function github(url, credential, options = {}) {
@@ -152,14 +122,10 @@ $('token-link').href = 'https://github.com/settings/personal-access-tokens/new?'
 });
 
 $('edit').addEventListener('click', () => {
-  if (!token) {
-    dialog.showModal();
-    return;
-  }
   if (draft() !== (scores.days[today] ?? 0) && !confirm('Discard unsaved changes?')) return;
   token = undefined;
   remoteSha = undefined;
-  $('edit').textContent = 'Owner mode';
+  history.replaceState(null, '', location.pathname + location.search);
   $('message').textContent = '';
   loadChecks();
   renderToday();
@@ -167,6 +133,7 @@ $('edit').addEventListener('click', () => {
 
 $('cancel').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', () => {
+  if (!token) history.replaceState(null, '', location.pathname + location.search);
   $('owner-form').reset();
   $('auth-message').textContent = '';
 });
@@ -188,7 +155,6 @@ $('owner-form').addEventListener('submit', async (event) => {
     token = credential;
     remoteSha = remote.sha;
     scores = remote.data;
-    $('edit').textContent = 'Exit owner mode';
     $('message').textContent = '';
     loadChecks();
     renderToday();
@@ -250,7 +216,6 @@ function refreshDate() {
   if (!scores || current === today || saving) return false;
   const unsaved = draft() !== (scores.days[today] ?? 0);
   today = current;
-  selected = new Date(today + 'T00:00:00Z');
   loadChecks();
   renderToday();
   renderHistory();
@@ -258,14 +223,7 @@ function refreshDate() {
   return true;
 }
 
-$('prev').addEventListener('click', () => changePeriod(-1));
-$('next').addEventListener('click', () => changePeriod(1));
-for (const mode of ['month', 'year']) {
-  $(mode + '-view').addEventListener('click', () => {
-    view = mode;
-    renderHistory();
-  });
-}
+window.addEventListener('hashchange', showOwnerDialog);
 
 try {
   const response = await fetch('./scores.json', { cache: 'no-cache' });
@@ -274,7 +232,7 @@ try {
   loadChecks();
   renderToday();
   renderHistory();
-  $('edit').hidden = false;
+  showOwnerDialog();
   setInterval(refreshDate, 15_000);
   document.addEventListener('visibilitychange', refreshDate);
 } catch {

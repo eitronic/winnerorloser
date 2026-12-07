@@ -1,18 +1,18 @@
 # winnerorloser
 
-A daily checklist and public calendar at [eitronic.github.io/winnerorloser](https://eitronic.github.io/winnerorloser/).
+A daily checklist and public history at [eitronic.github.io/winnerorloser](https://eitronic.github.io/winnerorloser/).
 
 ## Using the checklist
 
-Open **Owner mode** and use the GitHub link to create a fine-grained personal access token. Select **Only select repositories**, choose **winnerorloser**, and confirm **Contents: Read and write**. Give the token an expiration. Enter it in Owner mode, tick the completed habits, and select **Save day**. The token is kept only in the open page's memory. Exit Owner mode when finished. GitHub also lets you revoke the token from its settings.
+Open the [owner checklist](https://eitronic.github.io/winnerorloser/#owner) and use the GitHub link to create a fine-grained personal access token. Select **Only select repositories**, choose **winnerorloser**, and confirm **Contents: Read and write**. Give the token an expiration. Enter it in Owner mode, tick the completed habits, and select **Save day**. The token is kept only in the open page's memory. Exit Owner mode when finished. GitHub also lets you revoke the token from its settings.
 
-Each save commits directly to GitHub. The dashboard updates locally after a successful save, and the public version updates after GitHub Pages publishes. A win requires all five checks. Incomplete days become losses at midnight America/New_York, including days with no saved checks. Dates before tracking started and future dates are blank.
+Each save commits directly to GitHub. The dashboard updates locally after a successful save, and the public version updates after GitHub Pages publishes. A win requires all five checks. Saved past days are grouped by month. An incomplete saved day is a loss. The public view omits unsaved and future dates, with days determined by America/New_York.
 
 ## Project layout
 
 - `docs/index.html` and `docs/style.css` define the dashboard.
 - `docs/app.js` renders the dashboard and handles GitHub-authenticated editing.
-- `docs/scores.js` provides calendar and scoring functions.
+- `docs/scores.js` provides Eastern dates and filters saved history.
 - `docs/scores.json` holds the tracking start date and daily bitmasks. Bits 0–4 represent move, read, write, floss, and schedule next day in that order.
 - `docs/.nojekyll` enables direct static publishing.
 - `AGENTS.md` records the maintenance instructions for Codex.
