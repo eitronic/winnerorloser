@@ -4,9 +4,9 @@ A daily checklist and public history at [eitronic.github.io/winnerorloser](https
 
 ## Using the checklist
 
-Open the [owner checklist](https://eitronic.github.io/winnerorloser/#owner) and use the GitHub link to create a fine-grained personal access token. Select **Only select repositories**, choose **winnerorloser**, and confirm **Contents: Read and write**. Give the token an expiration. Enter it in Owner mode, tick the completed habits, and select **Save day**. The token is kept only in the open page's memory. Exit Owner mode when finished. GitHub also lets you revoke the token from its settings.
+Open the [owner checklist](https://eitronic.github.io/winnerorloser/#owner) and use the GitHub link to create a fine-grained personal access token. Select **Only select repositories**, choose **winnerorloser**, and confirm **Contents: Read and write**. Give the token an expiration. Enter it in Owner mode, tap the completed habits, then tap **✓** to save. Bookmark the owner link on your phone for quick access. The token is kept only in the open page's memory. Exit Owner mode when finished. GitHub also lets you revoke the token from its settings.
 
-Each save commits directly to GitHub. The dashboard updates locally after a successful save, and the public version updates after GitHub Pages publishes. A win requires all five checks. Saved past days are grouped by month. An incomplete saved day is a loss. The public view omits unsaved and future dates, with days determined by America/New_York.
+Each save commits directly to GitHub. The dashboard updates locally after a successful save, and the public version updates after GitHub Pages publishes. A win requires all five checks. Each saved result adds a box in date order. A complete day appears as a win immediately after saving. An incomplete saved day appears as a loss after midnight Eastern. Hover, focus, or tap a box to reveal its date. The public view omits unsaved and future dates, with days determined by America/New_York.
 
 ## Project layout
 

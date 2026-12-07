@@ -7,8 +7,8 @@ export function localDay(now = new Date()) {
   return parts.year + '-' + parts.month + '-' + parts.day;
 }
 
-export function savedHistory(scores, today) {
+export function savedResults(scores, today) {
   return Object.entries(scores.days)
-    .filter(([date]) => date >= scores.start && date < today)
-    .sort(([left], [right]) => right.localeCompare(left));
+    .filter(([date, mask]) => date >= scores.start && (date < today || (date === today && mask === 31)))
+    .sort(([left], [right]) => left.localeCompare(right));
 }

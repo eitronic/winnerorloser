@@ -1,10 +1,9 @@
-import { localDay, savedHistory } from './scores.js';
+import { localDay, savedResults } from './scores.js';
 
 const tasks = ['Move', 'Read', 'Write', 'Floss', 'Schedule next day'];
 const endpoint = 'https://api.github.com/repos/eitronic/winnerorloser/contents/docs/scores.json';
 const $ = (id) => document.getElementById(id);
-const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' });
-const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 const dialog = $('owner-dialog');
 let today = localDay();
 let scores;
@@ -32,8 +31,6 @@ function loadChecks() {
 }
 
 function renderToday() {
-  $('today-date').dateTime = today;
-  $('today-date').textContent = dateFormat.format(new Date(today + 'T00:00:00Z'));
   $('tasks').disabled = !token || saving;
   $('edit').disabled = saving;
   $('owner-actions').hidden = !token;
@@ -43,48 +40,36 @@ function renderToday() {
 function renderHistory() {
   const history = $('history');
   history.replaceChildren();
-  const saved = savedHistory(scores, today);
+  const saved = savedResults(scores, today);
   history.hidden = saved.length === 0;
-  let monthKey;
-  let month;
   for (const [key, mask] of saved) {
-    const date = new Date(key + 'T00:00:00Z');
-    if (key.slice(0, 7) !== monthKey) {
-      monthKey = key.slice(0, 7);
-      month = document.createElement('details');
-      month.open = history.childElementCount === 0;
-      const title = document.createElement('summary');
-      title.textContent = monthFormat.format(date);
-      month.append(title);
-      history.append(month);
-    }
-    const day = document.createElement('details');
-    day.className = 'saved-day';
-    const summary = document.createElement('summary');
+    const result = document.createElement('button');
     const time = document.createElement('time');
-    const status = document.createElement('span');
+    const won = mask === 31;
+    const date = dateFormat.format(new Date(key + 'T00:00:00Z'));
+    result.type = 'button';
+    result.className = 'result ' + (won ? 'won' : 'lost');
+    result.setAttribute('aria-label', date + (won ? ', won' : ', lost'));
+    result.setAttribute('aria-expanded', 'false');
     time.dateTime = key;
-    time.textContent = dateFormat.format(date);
-    status.textContent = mask === 31 ? 'Won' : 'Lost';
-    status.className = mask === 31 ? 'won' : 'lost';
-    summary.append(time, status);
-    const list = document.createElement('ul');
-    for (const [index, task] of tasks.entries()) {
-      const item = document.createElement('li');
-      const checked = Boolean(mask & (1 << index));
-      const symbol = document.createElement('span');
-      symbol.className = 'historical-check';
-      symbol.setAttribute('aria-hidden', 'true');
-      symbol.textContent = checked ? '✓' : '○';
-      const completion = document.createElement('span');
-      completion.className = 'sr-only';
-      completion.textContent = checked ? ' complete' : ' incomplete';
-      item.append(symbol, task, completion);
-      list.append(item);
-    }
-    day.append(summary, list);
-    month.append(day);
+    time.textContent = date;
+    time.setAttribute('aria-hidden', 'true');
+    result.append(time);
+    history.append(result);
   }
+}
+
+$('history').addEventListener('click', (event) => {
+  const result = event.target.closest('.result');
+  if (!result) return;
+  const expanded = result.getAttribute('aria-expanded') === 'true';
+  $('history').querySelector('[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
+  result.setAttribute('aria-expanded', String(!expanded));
+});
+
+function report(message, visible = false) {
+  $('message').textContent = message;
+  $('message').classList.toggle('sr-only', !visible);
 }
 
 function showOwnerDialog() {
@@ -126,7 +111,7 @@ $('edit').addEventListener('click', () => {
   token = undefined;
   remoteSha = undefined;
   history.replaceState(null, '', location.pathname + location.search);
-  $('message').textContent = '';
+  report('');
   loadChecks();
   renderToday();
 });
@@ -155,7 +140,7 @@ $('owner-form').addEventListener('submit', async (event) => {
     token = credential;
     remoteSha = remote.sha;
     scores = remote.data;
-    $('message').textContent = '';
+    report('');
     loadChecks();
     renderToday();
     renderHistory();
@@ -174,7 +159,7 @@ $('save').addEventListener('click', async () => {
   const mask = draft();
   const nextScores = { ...scores, days: { ...scores.days, [day]: mask } };
   saving = true;
-  $('message').textContent = 'Saving…';
+  report('Saving…');
   renderToday();
   try {
     const update = await github(endpoint, token, {
@@ -190,7 +175,7 @@ $('save').addEventListener('click', async () => {
     scores = nextScores;
     remoteSha = update.content.sha;
     renderHistory();
-    $('message').textContent = 'Saved. The public page will update after deployment.';
+    report('Saved. The public page will update after deployment.');
   } catch (error) {
     if (error.status === 409 || error.status === 422) {
       try {
@@ -198,12 +183,12 @@ $('save').addEventListener('click', async () => {
         scores = remote.data;
         remoteSha = remote.sha;
         renderHistory();
-        $('message').textContent = 'Scores changed elsewhere. Review your checklist, then save again.';
+        report('Scores changed elsewhere. Review your checklist, then save again.', true);
       } catch {
-        $('message').textContent = 'Could not refresh scores. Exit owner mode and reconnect before retrying.';
+        report('Could not refresh scores. Exit owner mode and reconnect before retrying.', true);
       }
     } else {
-      $('message').textContent = 'Save failed. Check your connection and the token’s Contents write access.';
+      report('Save failed. Check your connection and the token’s Contents write access.', true);
     }
   } finally {
     saving = false;
@@ -219,7 +204,7 @@ function refreshDate() {
   loadChecks();
   renderToday();
   renderHistory();
-  $('message').textContent = unsaved ? 'A new day started. The previous draft was unsaved.' : '';
+  report(unsaved ? 'A new day started. The previous draft was unsaved.' : '', unsaved);
   return true;
 }
 
@@ -236,5 +221,5 @@ try {
   setInterval(refreshDate, 15_000);
   document.addEventListener('visibilitychange', refreshDate);
 } catch {
-  $('message').textContent = 'The scorecard could not load. Refresh the page to try again.';
+  report('The scorecard could not load. Refresh the page to try again.', true);
 }

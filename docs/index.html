@@ -16,15 +16,15 @@
 <body>
   <main>
     <noscript>Enable JavaScript to view the checklist.</noscript>
-    <h1><time id="today-date"></time></h1>
+    <h1 class="sr-only">winnerorloser</h1>
     <fieldset id="tasks" disabled>
       <legend class="sr-only">Today's habits</legend>
     </fieldset>
     <div id="owner-actions" hidden>
-      <button id="save" type="button">Save day</button>
-      <button class="quiet" id="edit" type="button">Exit editing</button>
+      <button id="save" type="button" aria-label="Save day" title="Save day">✓</button>
+      <button class="quiet" id="edit" type="button" aria-label="Exit editing" title="Exit editing">×</button>
     </div>
-    <p id="message" role="status"></p>
+    <p id="message" class="sr-only" role="status"></p>
     <section id="history" aria-label="Saved days" hidden></section>
   </main>
   <dialog id="owner-dialog" aria-labelledby="owner-title">
@@ -32,7 +32,7 @@
       <h2 id="owner-title">Owner mode</h2>
       <p>Enter a <a id="token-link" target="_blank" rel="noopener noreferrer">GitHub token</a> scoped to the winnerorloser repository with Contents read and write access. It stays in memory until you leave this page or exit owner mode.</p>
       <label for="token">GitHub token</label>
-      <input id="token" type="password" required autocomplete="off" spellcheck="false">
+      <input id="token" type="password" required autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go">
       <p id="auth-message" role="status"></p>
       <div class="dialog-actions">
         <button type="button" class="quiet" id="cancel">Cancel</button>
